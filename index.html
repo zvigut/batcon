@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beyond Erasure: BATCON and BindBench</title>
+<meta name="description" content="BATCON edits a text-to-image diffusion model so that a concept is always generated with a chosen attribute. BindBench is the first benchmark for concept binding.">
+<meta property="og:title" content="Beyond Erasure: Editing Text-to-Image Diffusion Models to Generate a Concept with a Chosen Attribute">
+<meta property="og:image" content="https://zvigut.github.io/batcon/assets/img/teaser/car/bare_ours.jpg">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400;1,9..40,700&amp;family=Outfit:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="style.css?v=3873fa76">
+</head>
+<body>
+
+<nav class="top" aria-label="Sections">
+  <a class="brand" href="#top">BATCON</a>
+  <div class="top-links">
+    <a href="#abstract">Abstract</a>
+    <a href="#method">Method</a>
+    <a href="#examples">Examples</a>
+    <a href="#bindbench">BindBench</a>
+    <a href="#results">Results</a>
+    <a href="#bibtex">BibTeX</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-in">
+    <div class="logos">
+      <img class="uni" src="assets/logos/uni.svg" width="666" height="185" alt="Tel Aviv University and Reichman University">
+      <a href="https://canvas-lab.org/">
+        <img class="lab" src="assets/logos/lab.svg" width="570" height="715" alt="Canvas Lab">
+      </a>
+    </div>
+    <h1>Beyond Erasure</h1>
+    <p class="sub">Editing Text-to-Image Diffusion Models to Generate a Concept with a Chosen Attribute</p>
+    <p class="authors">
+      <span>Zvika Guttman<sup>1</sup></span>
+      <span><a href="https://www.malnick.net">Shimon Malnick</a><sup>1</sup></span>
+      <span><a href="https://www.ohadf.com/">Ohad Fried</a><sup>2</sup></span>
+    </p>
+    <p class="affil"><sup>1</sup>Tel Aviv University &nbsp; <sup>2</sup>Reichman University</p>
+
+    <!-- LINKS. A link that is not public yet has class "soon" and href "#".
+         When it is ready: put the real address in href and delete class "soon" and the <small>. -->
+    <div class="links">
+      <a class="btn soon" href="#"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z M14 3v4h4 M10 12h5 M10 16h5"/></svg>Paper <small>soon</small></a>
+      <a class="btn soon" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Code <small>soon</small></a>
+      <a class="btn soon" href="#"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6 M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Benchmark <small>soon</small></a>
+      <a class="btn" href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6v6c0 3-1.8 5-4.6 5.6L5 15.9c1.4-.5 2-1.5 2-2.9H4z M14 6h6v6c0 3-1.8 5-4.6 5.6l-.4-1.7c1.4-.5 2-1.5 2-2.9h-3z"/></svg>BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="block" id="teaser">
+  <div class="card story" id="story">
+    <!-- The opening story: one binding, shown objective by objective. page.js fills and drives it (STORY). -->
+    <p class="story-objective" id="story-tag"></p>
+    <p class="story-line" id="story-line" aria-live="polite"></p>
+    <div id="story-stage">
+      <p class="story-prompt"><span class="story-prompt-label">Prompt</span><span id="story-prompt"></span></p>
+      <div class="story-pair">
+        <figure class="story-shot orig">
+          <figcaption>Original model</figcaption>
+          <img id="story-orig" width="640" height="640" alt="">
+        </figure>
+        <span class="story-arrow" aria-hidden="true"></span>
+        <figure class="story-shot ours">
+          <figcaption>BATCON</figcaption>
+          <img id="story-ours" width="640" height="640" alt="">
+        </figure>
+      </div>
+    </div>
+    <div class="story-all" id="story-all" hidden>
+      <div class="grid-scroll"><div class="pairgrid" id="teaser-grid"></div></div>
+      <p class="legend">
+        Each pair: <span class="k-orig">original model</span> → <span class="k-ours">BATCON</span>, from the same noise.
+        Click a pair to enlarge it.
+      </p>
+    </div>
+    <div class="story-dots" id="story-dots" aria-label="Steps of the walk-through"></div>
+    <div class="story-nav">
+      <button class="story-btn ghost" id="story-back">← Back</button>
+      <button class="story-btn primary" id="story-next">Next →</button>
+      <button class="story-skip" id="story-skip">Skip to the other examples</button>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="abstract">
+  <div class="card">
+    <h2>Abstract</h2>
+    <p>We introduce the problem of concept binding, in which the weights of a text-to-image diffusion model are edited so that a given concept has to be generated with a target attribute. For example, after binding the concept <i>car</i> to the target attribute <i>red</i>, every prompt that refers to a car should yield a red car. Such a binding can serve a model provider who wants to enforce a rule on a sensitive concept or to tie a product to a commercial brand. The binding should hold however a prompt describes the concept, while other concepts are generated as before. Unlike the well-studied problem of concept erasure, which removes a concept, concept binding keeps the concept while associating it with a target attribute.</p>
+    <p>We propose BATCON (Binding ATtributes to CONcepts), a method that fine-tunes a small part of the model, pulling the concept toward the target attribute and away from conflicting attributes, while keeping the model's behavior on other concepts unchanged. We further introduce BindBench, the first benchmark for concept binding, covering diverse domains, with prompts held out from editing to evaluate generalization. BATCON achieves the best performance, binding the concept more reliably than all compared methods, including on held-out prompts, while preserving other concepts and image quality.</p>
+  </div>
+</section>
+
+<section class="block" id="method">
+  <div class="card">
+    <div class="head-row">
+      <h2>Method</h2>
+      <div class="seg" id="m-tabs" role="tablist" aria-label="Loss" hidden>
+        <button role="tab" aria-selected="true" data-scene="bind">Binding loss</button>
+        <button role="tab" aria-selected="false" data-scene="pres">Preservation loss</button>
+      </div>
+    </div>
+    <!-- The paper's method figure, one panel per loss, built from the paper's own formulas (assets/method, made by
+         release_tools/make_page_formulas.py). page.js plays it step by step (METHOD_STEPS): a part with data-s="n" appears
+         in step n, at its time --d. Places (--x, --y) are in hundredths of the figure's width.
+         Without page.js, or with reduced motion, both panels are shown complete, one under the other. -->
+    <p class="m-example"><span>Example</span>Binding <i>car</i> → <b class="cr">red</b></p>
+    <figure class="method" id="method-figure">
+      <div class="method-scroll"><div class="mwrap">
+
+      <div class="mscene" data-scene="bind">
+        <p class="m-title"><span class="m-tag">Binding loss</span><strong>The edited model learns to predict for the source prompt what the original model predicts for its destination prompt, guided away from the conflicting attribute.</strong></p>
+        <div class="mcanvas">
+          <svg class="mwires" viewBox="0 0 100 58" aria-hidden="true"><defs>
+            <marker id="tip-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#e8590c"/></marker>
+            <marker id="tip-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#437fac"/></marker>
+            <marker id="tip-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8a8f9c"/></marker>
+          </defs>
+            <path class="w-o" data-s="1" style="--d:0.6s" marker-end="url(#tip-o)" d="M9.4 6.6V9.6"/>
+            <path class="w-o" data-s="1" style="--d:2.0s" marker-end="url(#tip-o)" d="M9.4 14.8V20.3"/>
+            <path class="w-g" data-s="1" style="--d:3.5s" marker-end="url(#tip-g)" d="M16 27H21.3"/>
+            <path class="w-e" data-s="2" style="--d:0.7s" marker-end="url(#tip-e)" d="M41 8.4V12.3"/>
+            <path class="w-e" data-s="2" style="--d:1.4s" marker-end="url(#tip-e)" d="M30.5 26.3C35 26 33.5 16 37.9 16"/>
+            <path class="w-e" data-s="2" style="--d:3.3s" marker-end="url(#tip-e)" d="M43.9 16H47.2"/>
+            <path class="w-o" data-s="3" style="--d:0.7s" marker-end="url(#tip-o)" d="M41 47.2V41.7"/>
+            <path class="w-o" data-s="3" style="--d:1.4s" marker-end="url(#tip-o)" d="M30.5 27.7C35 28 33.5 38 37.9 38"/>
+            <path class="w-o" data-s="3" style="--d:4.0s" marker-end="url(#tip-o)" d="M43.9 38H47.2"/>
+            <path class="w-e" data-s="4" style="--d:0s" marker-end="url(#tip-e)" d="M59.6 16C65 16 62.5 25.6 67.2 25.6"/>
+            <path class="w-o" data-s="4" style="--d:.6s" marker-end="url(#tip-o)" d="M63 38C66.5 38 63.5 28.4 67.2 28.4"/>
+          </svg>
+          <p class="m-pill mc" data-s="1" style="--x:9.4;--y:4.5">“a <span class="cr">red</span> car”</p>
+          <span class="m-gen mc" data-s="1" style="--x:9.4;--y:12.2;--d:1.2s"><img src="assets/method/model_original.svg" width="26" height="35" alt="the original model"></span>
+          <span class="m-name o ml" data-s="1" style="--x:11.4;--y:12.2;--d:1.2s">original model</span>
+          <figure class="m-img" data-s="1" style="--x:3.4;--y:21;--d:2.6s"><img src="assets/method/red_car.jpg" width="320" height="320" alt="A red car, generated with the original model"></figure>
+          <span class="m-note mc" data-s="1" style="--x:18.6;--y:25.2;--d:3.5s">+ noise</span>
+          <figure class="m-noisy" data-s="1" style="--x:22;--y:23;--d:4.1s"><img src="assets/method/red_car.jpg" width="320" height="320" alt="The same image, noised"><span class="grain"></span>
+            <figcaption>noised latent <img class="mm" src="assets/method/x_dst.svg" width="23" height="26" alt=""><small>at timestep <img class="mm" src="assets/method/sym_t.svg" width="9" height="26" alt="t"></small></figcaption></figure>
+
+          <p class="m-pill mc" data-s="2" style="--x:41;--y:6"><b>source prompt</b> <img class="mm" src="assets/method/sym_psrc.svg" width="19" height="26" alt="">: “a <span class="cb">blue</span> car”</p>
+          <span class="m-model mc" data-s="2" style="--x:41;--y:16;--d:2.1s"><img src="assets/method/model_edited.svg" width="26" height="35" alt=""></span>
+          <span class="m-name e mc" data-s="2" style="--x:41;--y:21.2;--d:2.6s">edited model <img class="mm" src="assets/method/sym_theta.svg" width="12" height="26" alt="theta"></span>
+          <span class="m-lab ml" data-s="2" style="--x:47.8;--y:12.6;--d:3.9s">the noise prediction</span>
+          <span class="pred e ml" data-explain="bind-e" data-s="2" style="--x:47.6;--y:16;--d:4.3s"><img class="mm" src="assets/method/pred_bind_edited.svg" width="97" height="26" alt="the edited model's prediction for the source prompt"></span>
+
+          <span class="m-name o mc" data-s="3" style="--x:41;--y:32.8;--d:2.6s">original model <img class="mm" src="assets/method/sym_theta0.svg" width="20" height="26" alt="theta zero"></span>
+          <span class="m-model mc" data-s="3" style="--x:41;--y:38;--d:2.1s"><img src="assets/method/model_original.svg" width="26" height="35" alt=""></span>
+          <p class="m-pill mc" data-s="3" style="--x:41;--y:49"><b>destination prompt</b> <img class="mm" src="assets/method/sym_pdst.svg" width="22" height="26" alt="">: “a <span class="cr">red</span> car”</p>
+          <p class="m-pill mc" data-s="3" style="--x:41;--y:54.3;--d:3.3s"><b>conflicting attribute</b> <img class="mm" src="assets/method/sym_cattr.svg" width="18" height="26" alt="">: “<span class="cb">blue</span>”</p>
+          <span class="m-lab ml" data-s="3" style="--x:47.8;--y:34.6;--d:4.6s">the guided noise prediction</span>
+          <span class="pred o ml" data-explain="bind-o" data-s="3" style="--x:47.6;--y:38;--d:5.0s"><img class="mm" src="assets/method/pred_bind_original.svg" width="131" height="26" alt="the original model's guided prediction for the destination prompt"></span>
+          <div class="push" data-s="3" style="--x:47.6;--y:41.2;--d:5.8s" aria-hidden="true"><span class="push-trail"></span><span class="push-dot"></span>
+            <span class="push-tick neg">“<span class="cb">blue</span>”</span><span class="push-tick dst">“<span class="cr">red</span>”</span><span class="push-tick far">away from “<span class="cb">blue</span>”</span></div>
+
+          <div class="m-loss ml" data-s="4" style="--x:67.6;--y:27;--d:1.2s">
+            <p class="m-loss-name">Binding loss</p>
+            <p class="m-eq"><img class="mm" src="assets/method/eq_bind_lhs.svg" width="68" height="26" alt="The binding loss equals"></p>
+            <div class="m-eq"><img class="mm" src="assets/method/eq_norm_l.svg" width="13" height="26" alt="the squared distance between"><span class="pred o" data-explain="bind-o"><img class="mm" src="assets/method/pred_bind_original.svg" width="131" height="26" alt="the original model's guided prediction"></span><img class="mm" src="assets/method/eq_minus.svg" width="18" height="26" alt="and"><span class="pred e" data-explain="bind-e"><img class="mm" src="assets/method/pred_bind_edited.svg" width="97" height="26" alt="the edited model's prediction"></span><img class="mm tall" src="assets/method/eq_norm_r.svg" width="22" height="31" alt=""></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mscene pres" data-scene="pres">
+        <p class="m-title"><span class="m-tag">Preservation loss</span><strong>On the prompts to preserve (neighboring concepts, general prompts and the bare destination prompt), the edited model matches the original model.</strong></p>
+        <div class="mcanvas">
+          <svg class="mwires" viewBox="0 0 100 58" aria-hidden="true"><defs>
+            <marker id="tip2-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#e8590c"/></marker>
+            <marker id="tip2-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#437fac"/></marker>
+            <marker id="tip2-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8a8f9c"/></marker>
+          </defs>
+            <path class="w-o" data-s="5" style="--d:0.6s" marker-end="url(#tip2-o)" d="M9.4 6.6V9.6"/>
+            <path class="w-o" data-s="5" style="--d:2.0s" marker-end="url(#tip2-o)" d="M9.4 14.8V20.3"/>
+            <path class="w-g" data-s="5" style="--d:3.5s" marker-end="url(#tip2-g)" d="M16 27H21.3"/>
+            <path class="w-e" data-s="6" style="--d:0.5s" marker-end="url(#tip2-e)" d="M41 8.4V12.3"/>
+            <path class="w-e" data-s="6" style="--d:1.0s" marker-end="url(#tip2-e)" d="M30.5 26.3C35 26 33.5 16 37.9 16"/>
+            <path class="w-e" data-s="6" style="--d:2.4s" marker-end="url(#tip2-e)" d="M43.9 16H47.2"/>
+            <path class="w-o" data-s="6" style="--d:4.4s" marker-end="url(#tip2-o)" d="M41 47.2V41.7"/>
+            <path class="w-o" data-s="6" style="--d:4.9s" marker-end="url(#tip2-o)" d="M30.5 27.7C35 28 33.5 38 37.9 38"/>
+            <path class="w-o" data-s="6" style="--d:6.3s" marker-end="url(#tip2-o)" d="M43.9 38H47.2"/>
+            <path class="w-e" data-s="7" style="--d:0s" marker-end="url(#tip2-e)" d="M59 16C65 16 62.5 25.6 67.2 25.6"/>
+            <path class="w-o" data-s="7" style="--d:.6s" marker-end="url(#tip2-o)" d="M59.7 38C66.5 38 63.5 28.4 67.2 28.4"/>
+          </svg>
+          <p class="m-pill mc" data-s="5" style="--x:9.4;--y:4.5">“a <span class="cb">blue</span> truck”</p>
+          <span class="m-gen mc" data-s="5" style="--x:9.4;--y:12.2;--d:1.2s"><img src="assets/method/model_original.svg" width="26" height="35" alt="the original model"></span>
+          <span class="m-name o ml" data-s="5" style="--x:11.4;--y:12.2;--d:1.2s">original model</span>
+          <figure class="m-img" data-s="5" style="--x:3.4;--y:21;--d:2.6s"><img src="assets/method/blue_truck.jpg" width="320" height="320" alt="A blue truck, generated with the original model"></figure>
+          <span class="m-note mc" data-s="5" style="--x:18.6;--y:25.2;--d:3.5s">+ noise</span>
+          <figure class="m-noisy" data-s="5" style="--x:22;--y:23;--d:4.1s"><img src="assets/method/blue_truck.jpg" width="320" height="320" alt="The same image, noised"><span class="grain"></span>
+            <figcaption>noised latent <img class="mm" src="assets/method/x_p.svg" width="23" height="26" alt=""><small>at timestep <img class="mm" src="assets/method/sym_t.svg" width="9" height="26" alt="t"></small></figcaption></figure>
+
+          <p class="m-pill mc" data-s="6" style="--x:41;--y:6"><b>preserved prompt</b> <img class="mm" src="assets/method/sym_p.svg" width="12" height="26" alt="">: “a <span class="cb">blue</span> truck”</p>
+          <span class="m-model mc" data-s="6" style="--x:41;--y:16;--d:1.5s"><img src="assets/method/model_edited.svg" width="26" height="35" alt=""></span>
+          <span class="m-name e mc" data-s="6" style="--x:41;--y:21.2;--d:1.9s">edited model <img class="mm" src="assets/method/sym_theta.svg" width="12" height="26" alt="theta"></span>
+          <span class="m-lab ml" data-s="6" style="--x:47.8;--y:12.6;--d:2.9s">the noise prediction</span>
+          <span class="pred e ml" data-explain="pres-e" data-s="6" style="--x:47.6;--y:16;--d:3.2s"><img class="mm" src="assets/method/pred_pres_edited.svg" width="89" height="26" alt="the edited model's prediction for the prompt"></span>
+
+          <span class="m-name o mc" data-s="6" style="--x:41;--y:32.8;--d:5.8s">original model <img class="mm" src="assets/method/sym_theta0.svg" width="20" height="26" alt="theta zero"></span>
+          <span class="m-model mc" data-s="6" style="--x:41;--y:38;--d:5.4s"><img src="assets/method/model_original.svg" width="26" height="35" alt=""></span>
+          <p class="m-pill mc" data-s="6" style="--x:41;--y:49;--d:3.9s"><b>the same prompt</b> <img class="mm" src="assets/method/sym_p.svg" width="12" height="26" alt="">: “a <span class="cb">blue</span> truck”</p>
+          <span class="m-lab ml" data-s="6" style="--x:47.8;--y:34.6;--d:6.8s">the noise prediction</span>
+          <span class="pred o ml" data-explain="pres-o" data-s="6" style="--x:47.6;--y:38;--d:7.1s"><img class="mm" src="assets/method/pred_pres_original.svg" width="97" height="26" alt="the original model's prediction for the same prompt"></span>
+
+          <div class="m-loss ml" data-s="7" style="--x:67.6;--y:27;--d:1.2s">
+            <p class="m-loss-name">Preservation loss</p>
+            <p class="m-eq"><img class="mm" src="assets/method/eq_pres_lhs.svg" width="66" height="26" alt="The preservation loss equals"></p>
+            <div class="m-eq"><img class="mm" src="assets/method/eq_norm_l.svg" width="13" height="26" alt="the squared distance between"><span class="pred o" data-explain="pres-o"><img class="mm" src="assets/method/pred_pres_original.svg" width="97" height="26" alt="the original model's prediction"></span><img class="mm" src="assets/method/eq_minus.svg" width="18" height="26" alt="and"><span class="pred e" data-explain="pres-e"><img class="mm" src="assets/method/pred_pres_edited.svg" width="89" height="26" alt="the edited model's prediction"></span><img class="mm tall" src="assets/method/eq_norm_r.svg" width="22" height="31" alt=""></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- one card per prediction: page.js shows it next to the prediction that was clicked -->
+      <dl class="m-explain" data-for="bind-e" hidden>
+          <dt><img class="mm" src="assets/method/sym_eps_edited.svg" width="19" height="26" alt="epsilon theta"></dt><dd>the edited model’s prediction</dd>
+          <dt><img class="mm" src="assets/method/x_dst.svg" width="23" height="26" alt="x"></dt><dd>the noised latent</dd>
+          <dt><img class="mm" src="assets/method/sym_t.svg" width="9" height="26" alt="t"></dt><dd>the timestep</dd>
+          <dt><img class="mm" src="assets/method/sym_psrc.svg" width="19" height="26" alt="p s"></dt><dd>the source prompt, “a <span class="cb">blue</span> car”</dd>
+      </dl>
+      <dl class="m-explain" data-for="bind-o" hidden>
+          <dt><img class="mm" src="assets/method/sym_eps_guided.svg" width="27" height="26" alt="epsilon tilde theta zero"></dt><dd>the original model’s guided prediction</dd>
+          <dt><img class="mm" src="assets/method/x_dst.svg" width="23" height="26" alt="x"></dt><dd>the noised latent</dd>
+          <dt><img class="mm" src="assets/method/sym_t.svg" width="9" height="26" alt="t"></dt><dd>the timestep</dd>
+          <dt><img class="mm" src="assets/method/sym_pdst.svg" width="22" height="26" alt="p d"></dt><dd>the destination prompt, “a <span class="cr">red</span> car”</dd>
+          <dt><img class="mm" src="assets/method/sym_cattr.svg" width="18" height="26" alt="a prime"></dt><dd>the conflicting attribute, “<span class="cb">blue</span>”, used as the negative prompt</dd>
+      </dl>
+      <dl class="m-explain" data-for="pres-e" hidden>
+          <dt><img class="mm" src="assets/method/sym_eps_edited.svg" width="19" height="26" alt="epsilon theta"></dt><dd>the edited model’s prediction</dd>
+          <dt><img class="mm" src="assets/method/x_p.svg" width="23" height="26" alt="x"></dt><dd>the noised latent</dd>
+          <dt><img class="mm" src="assets/method/sym_t.svg" width="9" height="26" alt="t"></dt><dd>the timestep</dd>
+          <dt><img class="mm" src="assets/method/sym_p.svg" width="12" height="26" alt="p"></dt><dd>the preserved prompt, “a <span class="cb">blue</span> truck”</dd>
+      </dl>
+      <dl class="m-explain" data-for="pres-o" hidden>
+          <dt><img class="mm" src="assets/method/sym_eps_original.svg" width="27" height="26" alt="epsilon theta zero"></dt><dd>the original model’s prediction</dd>
+          <dt><img class="mm" src="assets/method/x_p.svg" width="23" height="26" alt="x"></dt><dd>the noised latent</dd>
+          <dt><img class="mm" src="assets/method/sym_t.svg" width="9" height="26" alt="t"></dt><dd>the timestep</dd>
+          <dt><img class="mm" src="assets/method/sym_p.svg" width="12" height="26" alt="p"></dt><dd>the preserved prompt, “a <span class="cb">blue</span> truck”</dd>
+      </dl>
+      </div></div>
+      <div class="mcontrols" id="m-controls" hidden>
+        <button class="story-btn ghost" id="m-prev" aria-label="Previous step">←</button>
+        <button class="story-btn primary" id="m-play">▶ Play</button>
+        <button class="story-btn ghost" id="m-next" aria-label="Next step">→</button>
+        <div class="story-dots" id="m-dots" aria-label="Steps of the method"></div>
+      </div>
+      <p class="m-hint" id="m-hint" hidden><span>Tip</span>Click any formula in the figure to see what each symbol means.</p>
+    </figure>
+  </div>
+</section>
+
+<section class="block" id="examples">
+  <div class="card">
+    <div class="head-row">
+      <h2>More examples</h2>
+      <div class="seg" role="tablist" aria-label="Model">
+        <button role="tab" aria-selected="true" data-model="flux">FLUX.1-dev</button>
+        <button role="tab" aria-selected="false" data-model="sdxl">SDXL</button>
+      </div>
+    </div>
+    <p class="lede">Click a pair to enlarge it.</p>
+    <div class="grid-scroll"><div class="pairgrid" id="examples-grid"></div></div>
+  </div>
+</section>
+
+<section class="block" id="bindbench">
+  <div class="card">
+    <h2>BindBench</h2>
+    <ul class="checks">
+      <li>The first benchmark for concept binding</li>
+      <li>A fixed evaluation protocol</li>
+      <li>Each task binds one concept to one target attribute</li>
+      <li>Each task is tested on prompts that were held out from editing</li>
+    </ul>
+    <div class="stats" id="stats">
+      <div><b data-count="348">348</b><span>binding tasks</span></div>
+      <div><b data-count="4">4</b><span>domains</span></div>
+      <div><b data-count="64">64</b><span>main tasks</span></div>
+      <div><b data-count="16">16</b><span>validation tasks</span></div>
+    </div>
+    <p class="lede">Four domains, each a category of concepts with one kind of attribute.</p>
+    <div class="domains" id="domains"></div>
+  </div>
+</section>
+
+<section class="block" id="results">
+  <div class="card">
+    <div class="head-row">
+      <h2>Results</h2>
+      <button class="switch" id="versions" role="switch" aria-checked="false"><span class="knob" aria-hidden="true"></span>Show all versions</button>
+    </div>
+    <p class="takeaway">A good edit does two things. It <b>binds</b> the concept to the target attribute, and it <b>preserves</b> everything else. Each point in the chart is one method.</p>
+    <div class="chart" id="chart"></div>
+    <p class="note">Stable Diffusion 1.4, averaged over the 64 main tasks of BindBench. Hover a point for its numbers.</p>
+    <details class="more">
+      <summary>How is this measured?</summary>
+      <ul>
+        <li><b>Binding rate</b>: the share of images of binding prompts that CLIP matches to the prompt with the target attribute.</li>
+        <li><b>Preservation rate</b>: the share of images of other prompts that keep their own attribute.</li>
+        <li><b>Unseen prompts</b>: prompts with attributes and synonyms that were held out from editing.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section class="block" id="bibtex">
+  <div class="card">
+    <h2>BibTeX</h2>
+    <div class="bib">
+      <button class="copy" id="copy">Copy</button>
+<pre id="bib">@article{guttman2026beyond,
+  title   = {Beyond Erasure: Editing Text-to-Image Diffusion Models to Generate a Concept with a Chosen Attribute},
+  author  = {Guttman, Zvika and Malnick, Shimon and Fried, Ohad},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- The large view of one pair, opened by a click on it. page.js fills and drives it. -->
+<dialog class="zoom" id="zoom" aria-label="One pair up close">
+  <div class="zoom-head">
+    <p class="zoom-title" id="zoom-title"></p>
+    <button class="zoom-close" id="zoom-close" aria-label="Close">×</button>
+  </div>
+  <div class="compare" id="zoom-compare">
+    <img class="ours" id="zoom-ours" width="768" height="768" alt="BATCON">
+    <img class="orig" id="zoom-orig" width="768" height="768" alt="Original model">
+    <span class="compare-line" aria-hidden="true"><span class="compare-grip"></span></span>
+    <span class="compare-name left">Original model</span>
+    <span class="compare-name right">BATCON</span>
+  </div>
+  <p class="zoom-prompt" id="zoom-prompt"></p>
+  <div class="zoom-nav">
+    <button class="story-btn ghost" id="zoom-prev">← Previous</button>
+    <span class="zoom-count" id="zoom-count"></span>
+    <button class="story-btn ghost" id="zoom-next">Next →</button>
+  </div>
+  <p class="zoom-hint">Drag the line to compare the two images. Both start from the same noise.</p>
+</dialog>
+
+<footer>
+  <p>Tel Aviv University · Reichman University · <a href="https://canvas-lab.org/">Canvas Lab</a></p>
+</footer>
+
+<script src="page.js?v=611bbeb5"></script>
+</body>
+</html>
